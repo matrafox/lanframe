@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 - 2026-12-22
+### Added
+- Immich over HTTPS with a self-signed certificate: the certificate's SHA-256 fingerprint is shown and,
+  once confirmed, only that certificate is accepted for that server. A changed certificate is refused
+  and has to be confirmed again.
+
+### Fixed
+- HTTPS on old Android versions (below 10): LanFrame now brings its own TLS library (Conscrypt 2.5.3,
+  TLS 1.3 and modern ciphers) and up-to-date root certificates, so servers with Let's Encrypt
+  certificates or a strict TLS configuration should work.
+- Immich v3: choosing albums no longer depends on the removed `shared` parameter.
+- Weather and place names no longer fall back to unencrypted HTTP when HTTPS fails.
+
 ## 1.0.0 - 2026-12-21
 First public release.
 

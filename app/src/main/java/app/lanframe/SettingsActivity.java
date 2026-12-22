@@ -680,7 +680,8 @@ public class SettingsActivity extends PreferenceActivity
     private void immichActions(final List<ImmichConn> conns, final ImmichConn c) {
         new AlertDialog.Builder(this)
                 .setTitle(c.label())
-                .setItems(new String[]{Lang.s(R.string.immich_pick), Lang.s(R.string.immich_edit), Lang.s(R.string.test), Lang.s(R.string.immich_delete)},
+                .setItems(new String[]{Lang.s(R.string.immich_pick), Lang.s(R.string.immich_edit), Lang.s(R.string.test),
+                                certLabel(c), Lang.s(R.string.immich_delete)},
                         new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface d, int which) {
@@ -689,7 +690,9 @@ public class SettingsActivity extends PreferenceActivity
                                 } else if (which == 1) {
                                     editImmich(conns, c, false);
                                 } else if (which == 2) {
-                                    testImmich(c);
+                                    testImmich(conns, c);
+                                } else if (which == 3) {
+                                    showCertificate(conns, c, null);
                                 } else {
                                     conns.remove(c);
                                     saveImmich(conns);
@@ -727,7 +730,11 @@ public class SettingsActivity extends PreferenceActivity
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         c.name = name.getText().toString().trim();
-                        c.url = ImmichConn.normalizeUrl(url.getText().toString());
+                        String newUrl = ImmichConn.normalizeUrl(url.getText().toString());
+                        if (!newUrl.equals(c.url)) {
+                            c.certPin = ""; // another server: its certificate must be confirmed again
+                        }
+                        c.url = newUrl;
                         c.apiKey = key.getText().toString().trim();
                         if (c.url.isEmpty() || c.apiKey.isEmpty()) {
                             showImmich();
@@ -761,18 +768,30 @@ public class SettingsActivity extends PreferenceActivity
             public void run() {
                 List<String[]> albums = null;
                 String err = null;
+                boolean cert = false;
                 try {
                     albums = new ImmichSource(c).listAlbums();
                 } catch (Exception e) {
                     FileLog.e("Immich albums", e);
                     err = e.getMessage();
+                    cert = c.isHttps() && Tls.isCertificateProblem(e);
                 }
+                final boolean certProblem = cert;
                 final List<String[]> res = albums;
                 final String error = err;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         pd.dismiss();
+                        if (certProblem) {
+                            showCertificate(conns, c, new Runnable() {
+                                @Override
+                                public void run() {
+                                    pickImmichAlbums(conns, c);
+                                }
+                            });
+                            return;
+                        }
                         if (res == null) {
                             new AlertDialog.Builder(SettingsActivity.this)
                                     .setTitle(Lang.s(R.string.immich_error))
@@ -828,13 +847,14 @@ public class SettingsActivity extends PreferenceActivity
                 .show();
     }
 
-    private void testImmich(final ImmichConn c) {
+    private void testImmich(final List<ImmichConn> conns, final ImmichConn c) {
         final android.app.ProgressDialog pd = android.app.ProgressDialog.show(this, null,
                 Lang.s(R.string.testing_x, c.label()), true, false);
         new Thread(new Runnable() {
             @Override
             public void run() {
                 String msg;
+                boolean cert = false;
                 try {
                     if (c.albumIds.isEmpty()) {
                         msg = Lang.s(R.string.immich_works, new ImmichSource(c).listAlbums().size());
@@ -844,18 +864,133 @@ public class SettingsActivity extends PreferenceActivity
                 } catch (Exception e) {
                     FileLog.e("Test Immich: " + c.label(), e);
                     msg = Lang.s(R.string.error_x, e.getMessage());
+                    cert = c.isHttps() && Tls.isCertificateProblem(e);
                 }
                 final String m = msg;
+                final boolean certProblem = cert;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         pd.dismiss();
+                        if (certProblem) {
+                            showCertificate(conns, c, new Runnable() {
+                                @Override
+                                public void run() {
+                                    testImmich(conns, c);
+                                }
+                            });
+                            return;
+                        }
                         new AlertDialog.Builder(SettingsActivity.this).setTitle(c.label()).setMessage(m)
                                 .setPositiveButton("OK", null).show();
                     }
                 });
             }
         }).start();
+    }
+
+    // ---------- HTTPS certificate of an Immich server ----------
+
+    private String certLabel(ImmichConn c) {
+        return Lang.s(!c.isHttps() ? R.string.cert_menu_http
+                : c.certPin.isEmpty() ? R.string.cert_menu_normal : R.string.cert_menu_pinned);
+    }
+
+    /**
+     * Reads the server's certificate and lets the user trust it by its fingerprint.
+     * retry != null: called because a connection was refused; runs again after "Trust".
+     */
+    private void showCertificate(final List<ImmichConn> conns, final ImmichConn c, final Runnable retry) {
+        if (!c.isHttps()) {
+            new AlertDialog.Builder(this).setTitle(c.label()).setMessage(Lang.s(R.string.cert_http))
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        final android.app.ProgressDialog pd = android.app.ProgressDialog.show(this, null,
+                Lang.s(R.string.cert_reading, c.label()), true, false);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.security.cert.X509Certificate cert = null;
+                String pin = "";
+                String err = null;
+                try {
+                    java.net.URL u = new java.net.URL(c.url);
+                    cert = Tls.probe(u.getHost(), u.getPort() < 0 ? 443 : u.getPort());
+                    pin = Tls.fingerprint(cert);
+                } catch (Exception e) {
+                    FileLog.e("Certificate of " + c.label(), e);
+                    err = String.valueOf(e.getMessage());
+                }
+                final java.security.cert.X509Certificate x = cert;
+                final String seen = pin;
+                final String error = err;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        if (error != null) {
+                            certificateError(conns, c, error);
+                        } else {
+                            confirmCertificate(conns, c, x, seen, retry);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void certificateError(final List<ImmichConn> conns, final ImmichConn c, String error) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(c.label())
+                .setMessage(Lang.s(R.string.error_x, error)).setPositiveButton("OK", null);
+        if (!c.certPin.isEmpty()) {
+            b.setNeutralButton(Lang.s(R.string.cert_forget), forgetCertificate(conns, c));
+        }
+        b.show();
+    }
+
+    private void confirmCertificate(final List<ImmichConn> conns, final ImmichConn c,
+                                    java.security.cert.X509Certificate x, final String seen, final Runnable retry) {
+        boolean pinned = seen.equals(c.certPin);
+        String intro = pinned ? Lang.s(R.string.cert_is_trusted)
+                : !c.certPin.isEmpty() ? Lang.s(R.string.cert_changed, Tls.pretty(c.certPin))
+                : Lang.s(retry != null ? R.string.cert_unknown : R.string.cert_optional);
+        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Lang.locale(this));
+        String msg = intro + "\n\n" + Lang.s(R.string.cert_details, x.getSubjectDN().getName(),
+                x.getIssuerDN().getName(), df.format(x.getNotAfter()), Tls.pretty(seen));
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(Lang.s(R.string.cert_title, c.label()))
+                .setMessage(msg);
+        if (pinned) {
+            b.setPositiveButton("OK", null);
+        } else {
+            b.setPositiveButton(Lang.s(R.string.cert_trust), new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    c.certPin = seen;
+                    FileLog.i("Certificate trusted for " + c.label() + ": " + Tls.pretty(seen));
+                    saveImmich(conns);
+                    if (retry != null) {
+                        retry.run();
+                    }
+                }
+            });
+            b.setNegativeButton(Lang.s(R.string.cancel), null);
+        }
+        if (!c.certPin.isEmpty()) {
+            b.setNeutralButton(Lang.s(R.string.cert_forget), forgetCertificate(conns, c));
+        }
+        b.show();
+    }
+
+    private DialogInterface.OnClickListener forgetCertificate(final List<ImmichConn> conns, final ImmichConn c) {
+        return new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface d, int which) {
+                c.certPin = "";
+                saveImmich(conns);
+            }
+        };
     }
 
     // ---------- charging plug ----------

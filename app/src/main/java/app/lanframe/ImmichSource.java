@@ -54,6 +54,7 @@ public class ImmichSource implements RemoteSource {
 
     private HttpURLConnection open(String path, String method) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(conn.url + "/api" + path).openConnection();
+        Tls.setup(c, conn.certPin);
         c.setRequestMethod(method);
         c.setConnectTimeout(10000);
         c.setReadTimeout(30000);
@@ -117,12 +118,25 @@ public class ImmichSource implements RemoteSource {
 
     // ---------- albums ----------
 
-    /** Own and shared albums: {id, name, photo count}. */
+    /**
+     * Own and shared albums: {id, name, photo count}. Up to Immich v2 the shared ones need a second
+     * request; from v3 on the first one already returns them, and "shared" may be rejected.
+     */
     public List<String[]> listAlbums() throws IOException {
         Map<String, String[]> out = new LinkedHashMap<String, String[]>();
         for (String path : new String[]{"/albums", "/albums?shared=true"}) {
+            String json;
             try {
-                JSONArray a = new JSONArray(get(path));
+                json = get(path);
+            } catch (IOException e) {
+                if (path.equals("/albums")) {
+                    throw e;
+                }
+                FileLog.i("Immich " + conn.label() + ": no separate list of shared albums (" + e.getMessage() + ")");
+                continue;
+            }
+            try {
+                JSONArray a = new JSONArray(json);
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject al = a.getJSONObject(i);
                     String id = al.optString("id");
@@ -131,8 +145,6 @@ public class ImmichSource implements RemoteSource {
                                 String.valueOf(al.optInt("assetCount", 0))});
                     }
                 }
-            } catch (IOException e) {
-                throw e;
             } catch (Exception e) {
                 throw new IOException(Lang.s(R.string.immich_err_bad, e.getMessage()));
             }

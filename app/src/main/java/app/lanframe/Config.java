@@ -159,7 +159,8 @@ public class Config {
                     .append(c.user).append('|').append(c.pass).append(';');
         }
         for (ImmichConn c : immichConns) {
-            sb.append(c.url).append('|').append(c.apiKey).append('|').append(c.albumIds).append(';');
+            sb.append(c.url).append('|').append(c.apiKey).append('|').append(c.certPin).append('|')
+                    .append(c.albumIds).append(';');
         }
         return sb + "|" + localFolders + "|" + recursive;
     }

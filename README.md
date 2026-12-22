@@ -61,6 +61,9 @@ when the PC is off.
   user and password, then tick the folders to show.
 - **Immich:** in Immich open Account Settings -> API Keys -> New API Key. In LanFrame add the server
   (`http://IP:2283`) and the key, then pick the albums.
+  The key needs the permissions `album.read`, `asset.read` and `asset.view`.
+  HTTPS works too; for a self-signed certificate LanFrame shows its SHA-256 fingerprint to confirm.
+  Compare it with the one on the server: `openssl x509 -in cert.pem -noout -fingerprint -sha256`.
 - **Local folders:** Settings -> Photo sources -> Local folders.
 - Tip: give the tablet a fixed IP (DHCP reservation in your router) if you use the network control.
 
@@ -76,3 +79,7 @@ See [docs/BUILD.md](docs/BUILD.md). Plain Java, no Kotlin, no AndroidX UI - so i
 
 ## License
 LanFrame is free software under the [GNU General Public License v3.0](LICENSE).
+
+Third-party components: [jcifs-ng](https://github.com/AgNO3/jcifs-ng) (LGPL-2.1),
+[Conscrypt](https://github.com/google/conscrypt) (Apache-2.0), AndroidX MultiDex (Apache-2.0) and the
+root certificates of Mozilla's CA program via [certifi](https://github.com/certifi/python-certifi) (MPL-2.0).

@@ -2,7 +2,11 @@
 
 Plain Java 8 (no lambdas), Android Gradle Plugin 8.5, Gradle 8.7, JDK 17.
 `minSdk 19` (Android 4.4), `targetSdk 28`, `compileSdk 34`.
-Dependencies: [jcifs-ng](https://github.com/AgNO3/jcifs-ng) (SMB) and androidx.multidex.
+Dependencies: [jcifs-ng](https://github.com/AgNO3/jcifs-ng) (SMB), androidx.multidex and
+[Conscrypt](https://github.com/google/conscrypt) (TLS). Conscrypt stays at 2.5.3: newer releases dropped Android 4.4.
+
+`app/src/main/assets/cacert.pem` holds the root certificates used on Android below 10. Refresh it now
+and then from a current `certifi` package.
 
 ## Linux or WSL (Ubuntu)
 ```sh

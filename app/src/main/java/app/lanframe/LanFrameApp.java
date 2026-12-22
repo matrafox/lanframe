@@ -12,6 +12,7 @@ public class LanFrameApp extends MultiDexApplication {
         FileLog.init(this);
         FileLog.i("App start");
         Lang.init(this);
+        Tls.init(this);
         ChargePlug.schedule(this);
         ControlServer.sync(this);
         PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(remotePrefs);

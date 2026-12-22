@@ -17,6 +17,8 @@ public class ImmichConn {
     public String name = "";
     public String url = "";
     public String apiKey = "";
+    /** SHA-256 fingerprint of a self-signed certificate confirmed by the user; "" = none (see Tls). */
+    public String certPin = "";
     public List<String> albumIds = new ArrayList<String>();
     public List<String> albumNames = new ArrayList<String>();
 
@@ -32,6 +34,10 @@ public class ImmichConn {
 
     public String label() {
         return name.trim().isEmpty() ? url : name.trim();
+    }
+
+    public boolean isHttps() {
+        return url.startsWith("https://");
     }
 
     /** "192.168.1.10:2283/" -> "http://192.168.1.10:2283"; also strips a trailing "/api". */
@@ -55,6 +61,7 @@ public class ImmichConn {
         o.put("name", name);
         o.put("url", url);
         o.put("apiKey", apiKey);
+        o.put("certPin", certPin);
         JSONArray a = new JSONArray();
         for (int i = 0; i < albumIds.size(); i++) {
             JSONObject al = new JSONObject();
@@ -72,6 +79,7 @@ public class ImmichConn {
         c.name = o.optString("name", "");
         c.url = normalizeUrl(o.optString("url", ""));
         c.apiKey = o.optString("apiKey", "").trim();
+        c.certPin = Tls.normalizePin(o.optString("certPin", ""));
         JSONArray a = o.optJSONArray("albums");
         if (a != null) {
             for (int i = 0; i < a.length(); i++) {

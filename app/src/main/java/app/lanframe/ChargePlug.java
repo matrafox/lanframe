@@ -141,6 +141,7 @@ public class ChargePlug extends BroadcastReceiver {
         URL u = new URL(url);
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         try {
+            Tls.setup(c, "");
             c.setConnectTimeout(8000);
             c.setReadTimeout(10000);
             String ui = u.getUserInfo();
