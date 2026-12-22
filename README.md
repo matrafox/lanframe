@@ -75,4 +75,4 @@ LanFrame has no analytics and no account. It connects only to:
 See [docs/BUILD.md](docs/BUILD.md). Plain Java, no Kotlin, no AndroidX UI - so it still runs on KitKat.
 
 ## License
-Not decided yet - all rights reserved until a `LICENSE` file is added.
+LanFrame is free software under the [GNU General Public License v3.0](LICENSE).
