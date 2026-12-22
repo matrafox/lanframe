@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.lanframe'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.lanframe'
+        minSdk 19
+        targetSdk 28
+        versionCode 1
+        versionName '1.0.0'
+        multiDexEnabled true
+    }
+
+    // Release signing: create keystore.properties next to this project's root (never commit it):
+    //   storeFile=/home/you/keys/lanframe-release.jks
+    //   storePassword=...
+    //   keyAlias=lanframe
+    //   keyPassword=...
+    // Without it, release builds fall back to the debug key (fine for testing, not for publishing).
+    def ksFile = rootProject.file('keystore.properties')
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                def ks = new Properties()
+                ksFile.withInputStream { ks.load(it) }
+                storeFile file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packagingOptions {
+        resources {
+            excludes += [
+                'META-INF/versions/9/OSGI-INF/MANIFEST.MF',
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE*',
+                'META-INF/NOTICE*'
+            ]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+    implementation 'androidx.multidex:multidex:2.0.1'
+}

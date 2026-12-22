@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ListPreference android:key="language" android:icon="@drawable/ic_pref_language" android:title="@string/pref_language"
+        android:defaultValue="auto" android:entries="@array/language_entries" android:entryValues="@array/language_values" />
+
+    <PreferenceScreen android:key="screen_sources" android:icon="@drawable/ic_pref_sources" android:title="@string/scr_sources">
+        <PreferenceCategory android:title="@string/cat_source">
+            <Preference android:key="smb_conns" android:title="@string/pref_smb_conns" />
+        </PreferenceCategory>
+        <PreferenceCategory android:title="@string/cat_immich">
+            <Preference android:key="immich_conns" android:title="@string/pref_immich_conns" />
+        </PreferenceCategory>
+        <PreferenceCategory android:title="@string/cat_local">
+            <Preference android:key="local_folders" android:title="@string/pref_local_folders" />
+        </PreferenceCategory>
+        <PreferenceCategory android:title="@string/cat_common">
+            <CheckBoxPreference android:key="recursive" android:title="@string/pref_recursive" android:defaultValue="true" />
+        </PreferenceCategory>
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_display" android:icon="@drawable/ic_pref_display" android:title="@string/scr_display">
+        <ListPreference android:key="interval" android:title="@string/pref_interval" android:defaultValue="15"
+            android:entries="@array/interval_entries" android:entryValues="@array/interval_values" />
+        <ListPreference android:key="scale" android:title="@string/pref_scale" android:defaultValue="fit"
+            android:entries="@array/scale_entries" android:entryValues="@array/scale_values" />
+        <ListPreference android:key="order" android:title="@string/pref_order" android:defaultValue="random"
+            android:entries="@array/order_entries" android:entryValues="@array/order_values" />
+        <ListPreference android:key="orientation" android:title="@string/pref_orientation" android:defaultValue="auto"
+            android:entries="@array/orientation_entries" android:entryValues="@array/orientation_values" />
+        <CheckBoxPreference android:key="dual_portrait" android:title="@string/pref_dual"
+            android:summary="@string/pref_dual_summary" android:defaultValue="false" />
+        <CheckBoxPreference android:key="auto_brightness" android:title="@string/pref_auto_bright"
+            android:summary="@string/pref_auto_bright_summary" android:defaultValue="false" />
+        <CheckBoxPreference android:key="show_clock" android:title="@string/pref_clock" android:defaultValue="true" />
+        <CheckBoxPreference android:key="show_photo_date" android:title="@string/pref_photo_date"
+            android:summary="@string/pref_photo_date_summary" android:defaultValue="false" />
+        <CheckBoxPreference android:key="show_photo_place" android:title="@string/pref_photo_place"
+            android:summary="@string/pref_photo_place_summary" android:defaultValue="false" />
+        <ListPreference android:key="photo_date_scale" android:title="@string/pref_photo_date_scale" android:defaultValue="1"
+            android:entries="@array/photo_date_scale_entries" android:entryValues="@array/photo_date_scale_values" />
+        <ListPreference android:key="photo_info_pos" android:title="@string/pref_photo_info_pos" android:defaultValue="auto"
+            android:entries="@array/photo_info_pos_entries" android:entryValues="@array/photo_info_pos_values" />
+        <ListPreference android:key="widget_pos" android:title="@string/pref_widget_pos" android:defaultValue="br"
+            android:entries="@array/widget_pos_entries" android:entryValues="@array/widget_pos_values" />
+        <ListPreference android:key="widget_scale" android:title="@string/pref_widget_scale" android:defaultValue="1"
+            android:entries="@array/widget_scale_entries" android:entryValues="@array/widget_scale_values" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_weather" android:icon="@drawable/ic_pref_weather" android:title="@string/scr_weather">
+        <CheckBoxPreference android:key="show_weather" android:title="@string/pref_weather" android:defaultValue="true" />
+        <CheckBoxPreference android:key="show_place" android:title="@string/pref_show_place" android:defaultValue="true"
+            android:dependency="show_weather" />
+        <EditTextPreference android:key="weather_city" android:title="@string/pref_weather_city"
+            android:dialogMessage="@string/pref_weather_city_help" android:singleLine="true" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_night" android:icon="@drawable/ic_pref_night" android:title="@string/scr_night">
+        <CheckBoxPreference android:key="night_enabled" android:title="@string/pref_night" android:defaultValue="false" />
+        <app.lanframe.TimePreference android:key="night_start" android:title="@string/pref_night_start"
+            android:defaultValue="22:00" android:dependency="night_enabled" />
+        <app.lanframe.TimePreference android:key="night_end" android:title="@string/pref_night_end"
+            android:defaultValue="07:00" android:dependency="night_enabled" />
+        <ListPreference android:key="night_manual_min" android:title="@string/pref_night_manual" android:defaultValue="30"
+            android:entries="@array/night_manual_entries" android:entryValues="@array/night_manual_values"
+            android:dependency="night_enabled" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_cache" android:icon="@drawable/ic_pref_cache" android:title="@string/scr_cache">
+        <ListPreference android:key="precache" android:title="@string/pref_precache" android:defaultValue="wifi"
+            android:entries="@array/precache_entries" android:entryValues="@array/precache_values" />
+        <ListPreference android:key="cache_location" android:title="@string/pref_cache_location"
+            android:defaultValue="internal" android:entries="@array/cache_location_entries"
+            android:entryValues="@array/cache_location_values" />
+        <ListPreference android:key="cache_res" android:title="@string/pref_cache_res" android:defaultValue="auto"
+            android:entries="@array/cache_res_entries" android:entryValues="@array/cache_res_values" />
+        <ListPreference android:key="cache_mb" android:title="@string/pref_cache_mb" android:defaultValue="500"
+            android:entries="@array/cache_mb_entries" android:entryValues="@array/cache_mb_values" />
+        <Preference android:key="cache_info" android:title="@string/pref_cache_info" android:selectable="false" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_remote" android:icon="@drawable/ic_pref_remote" android:title="@string/scr_remote">
+        <CheckBoxPreference android:key="remote_enabled" android:title="@string/pref_remote"
+            android:summary="@string/pref_remote_summary" android:defaultValue="false" />
+        <EditTextPreference android:key="remote_name" android:title="@string/pref_remote_name"
+            android:dialogMessage="@string/pref_remote_name_help" android:singleLine="true" android:dependency="remote_enabled" />
+        <EditTextPreference android:key="remote_port" android:title="@string/pref_remote_port" android:defaultValue="8080"
+            android:singleLine="true" android:inputType="number" android:dependency="remote_enabled" />
+        <EditTextPreference android:key="remote_key" android:title="@string/pref_remote_key"
+            android:dialogMessage="@string/pref_remote_key_help" android:singleLine="true" android:dependency="remote_enabled" />
+        <Preference android:key="remote_info" android:title="@string/pref_remote_info" android:dependency="remote_enabled" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_thermal" android:icon="@drawable/ic_pref_thermal" android:title="@string/scr_thermal">
+        <CheckBoxPreference android:key="thermal_enabled" android:title="@string/pref_thermal"
+            android:summary="@string/pref_thermal_summary" android:defaultValue="true" />
+        <ListPreference android:key="thermal_battery" android:title="@string/pref_thermal_battery" android:defaultValue="45"
+            android:entries="@array/thermal_battery_entries" android:entryValues="@array/thermal_battery_values"
+            android:dependency="thermal_enabled" />
+        <ListPreference android:key="thermal_cpu" android:title="@string/pref_thermal_cpu" android:defaultValue="70"
+            android:entries="@array/thermal_cpu_entries" android:entryValues="@array/thermal_cpu_values"
+            android:dependency="thermal_enabled" />
+        <Preference android:key="thermal_now" android:title="@string/pref_thermal_now" android:selectable="false" />
+    </PreferenceScreen>
+
+    <PreferenceScreen android:key="screen_plug" android:icon="@drawable/ic_pref_plug" android:title="@string/scr_plug">
+        <CheckBoxPreference android:key="plug_enabled" android:title="@string/pref_plug"
+            android:summary="@string/pref_plug_summary" android:defaultValue="false" />
+        <ListPreference android:key="plug_low" android:title="@string/pref_plug_low" android:defaultValue="40"
+            android:dependency="plug_enabled" />
+        <ListPreference android:key="plug_high" android:title="@string/pref_plug_high" android:defaultValue="80"
+            android:dependency="plug_enabled" />
+        <EditTextPreference android:key="plug_on_url" android:title="@string/pref_plug_on_url"
+            android:dialogMessage="@string/pref_plug_url_help" android:singleLine="true" android:inputType="textUri"
+            android:dependency="plug_enabled" />
+        <EditTextPreference android:key="plug_off_url" android:title="@string/pref_plug_off_url"
+            android:dialogMessage="@string/pref_plug_url_help" android:singleLine="true" android:inputType="textUri"
+            android:dependency="plug_enabled" />
+        <Preference android:key="plug_test" android:title="@string/pref_plug_test" android:dependency="plug_enabled" />
+        <Preference android:key="plug_now" android:title="@string/pref_plug_now" android:selectable="false" />
+    </PreferenceScreen>
+
+    <Preference android:key="about" android:icon="@drawable/ic_pref_about" android:title="@string/pref_about" android:selectable="false" />
+</PreferenceScreen>

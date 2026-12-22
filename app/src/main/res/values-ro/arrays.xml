@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="interval_entries">
+        <item>5 secunde</item>
+        <item>10 secunde</item>
+        <item>15 secunde</item>
+        <item>30 de secunde</item>
+        <item>1 minut</item>
+        <item>5 minute</item>
+    </string-array>
+    <string-array name="scale_entries">
+        <item>Fit (poza întreagă)</item>
+        <item>Fill (umple ecranul, taie marginile)</item>
+    </string-array>
+    <string-array name="order_entries">
+        <item>Aleator</item>
+        <item>După nume</item>
+        <item>După dată</item>
+    </string-array>
+    <string-array name="orientation_entries">
+        <item>Automat (după senzor, ignoră blocarea rotirii)</item>
+        <item>Doar landscape</item>
+        <item>Doar portrait</item>
+        <item>Ca în setările sistemului</item>
+    </string-array>
+    <string-array name="precache_entries">
+        <item>În fundal, doar pe Wi-Fi</item>
+        <item>În fundal, mereu</item>
+        <item>Nu, doar când se afișează</item>
+    </string-array>
+    <string-array name="cache_mb_entries">
+        <item>250 MB</item>
+        <item>500 MB</item>
+        <item>1 GB</item>
+        <item>2 GB</item>
+        <item>4 GB</item>
+        <item>8 GB</item>
+        <item>Automat (tot spațiul liber, păstrează 500 MB)</item>
+    </string-array>
+    <string-array name="widget_pos_entries">
+        <item>Dreapta jos</item>
+        <item>Stânga jos</item>
+        <item>Dreapta sus</item>
+        <item>Stânga sus</item>
+    </string-array>
+    <string-array name="widget_scale_entries">
+        <item>Mic (75%)</item>
+        <item>Normal</item>
+        <item>Mare (125%)</item>
+        <item>Foarte mare (150%)</item>
+        <item>Uriaș (200%)</item>
+    </string-array>
+    <string-array name="thermal_battery_entries">
+        <item>40 °C</item>
+        <item>45 °C (recomandat)</item>
+        <item>50 °C</item>
+    </string-array>
+    <string-array name="thermal_cpu_entries">
+        <item>60 °C</item>
+        <item>70 °C (recomandat)</item>
+        <item>80 °C</item>
+    </string-array>
+    <string-array name="cache_location_entries">
+        <item>Memorie internă</item>
+        <item>Stocarea tabletei</item>
+        <item>Card SD</item>
+    </string-array>
+    <string-array name="cache_res_entries">
+        <item>Automat (ecranul)</item>
+        <item>Ecran x1.5</item>
+        <item>Full HD (1920 px)</item>
+        <item>2K (2560 px)</item>
+    </string-array>
+    <string-array name="photo_date_scale_entries">
+        <item>Foarte mică (60%)</item>
+        <item>Mică (80%)</item>
+        <item>Normală</item>
+        <item>Mare (130%)</item>
+        <item>Foarte mare (170%)</item>
+        <item>Uriașă (220%)</item>
+        <item>Imensă (260%)</item>
+        <item>Maximă (300%)</item>
+    </string-array>
+    <string-array name="night_manual_entries">
+        <item>15 minute, apoi se stinge</item>
+        <item>30 de minute, apoi se stinge</item>
+        <item>60 de minute, apoi se stinge</item>
+    </string-array>
+    <string-array name="photo_info_pos_entries">
+        <item>Automat (opus ceasului)</item>
+        <item>Sus</item>
+        <item>Jos</item>
+    </string-array>
+    <string-array name="language_entries">
+        <item>Automat (limba sistemului)</item>
+        <item>English</item>
+        <item>Română</item>
+    </string-array>
+</resources>
