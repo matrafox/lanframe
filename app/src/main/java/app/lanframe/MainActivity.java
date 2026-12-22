@@ -111,7 +111,19 @@ public class MainActivity extends Activity {
     private int pendingCycle = -1;
     private int pendingCycle2 = -1;
     /** Recently shown (cache) files, for swiping back. */
-    private final List<File> history = new ArrayList<File>();
+    private final List<Shown> history = new ArrayList<Shown>();
+
+    /** One screen of the history: a photo, or two portrait photos side by side (file2). */
+    private static final class Shown {
+        final File file;
+        final File file2;
+
+        Shown(File file, File file2) {
+            this.file = file;
+            this.file2 = file2;
+        }
+    }
+
     private int histPos = -1;
     private boolean navLoading;
     /** Tap = pause: the current photo stays until the next tap (swipe still works). */
@@ -149,7 +161,7 @@ public class MainActivity extends Activity {
             } else if (!"status".equals(cmd) && !"pause".equals(cmd) && !"resume".equals(cmd)) {
                 return null;
             }
-            File f = histPos >= 0 && histPos < history.size() ? history.get(histPos) : null;
+            File f = histPos >= 0 && histPos < history.size() ? history.get(histPos).file : null;
             return "{\"ok\":true,\"paused\":" + paused + ",\"screen\":\"" + (night ? "dark" : "on")
                     + "\",\"night_schedule\":" + nightSched + ",\"too_hot\":" + hot + ",\"remote_dark\":" + remoteDark
                     + ",\"interval_sec\":" + cfg.intervalSec
@@ -850,14 +862,7 @@ public class MainActivity extends Activity {
             return a;
         }
         try {
-            Bitmap out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas c = new android.graphics.Canvas(out);
-            c.drawColor(0xFF000000);
-            int gap = Math.max(2, Math.round(6 * getResources().getDisplayMetrics().density));
-            int half = (sw - gap) / 2;
-            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
-            drawInto(c, a.bitmap, new android.graphics.Rect(0, 0, half, sh), fill, p);
-            drawInto(c, b.bitmap, new android.graphics.Rect(sw - half, 0, sw, sh), fill, p);
+            Bitmap out = sideBySide(a.bitmap, b.bitmap, fill, sw, sh);
             recycle(a.bitmap);
             recycle(b.bitmap);
             Loaded pair = new Loaded(out, a.file).why(a.why + " + pair " + b.file.getName());
@@ -869,6 +874,47 @@ public class MainActivity extends Activity {
             FileLog.i("Not enough memory for two photos side by side, showing one");
             postpone(b);
             return a;
+        }
+    }
+
+    /** Two portrait photos on one landscape screen; the originals are not recycled. */
+    private Bitmap sideBySide(Bitmap a, Bitmap b, boolean fill, int sw, int sh) {
+        Bitmap out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        c.drawColor(0xFF000000);
+        int gap = Math.max(2, Math.round(6 * getResources().getDisplayMetrics().density));
+        int half = (sw - gap) / 2;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        drawInto(c, a, new android.graphics.Rect(0, 0, half, sh), fill, p);
+        drawInto(c, b, new android.graphics.Rect(sw - half, 0, sw, sh), fill, p);
+        return out;
+    }
+
+    /**
+     * A screen from the history, as it was shown: the pair again if the screen is still landscape and
+     * both files are still there, otherwise the one that is left. bitmap == null: nothing is left.
+     */
+    private Loaded reload(Shown h, int side, boolean fill, int sw, int sh) {
+        Bitmap a = h.file.exists() ? BitmapLoader.load(h.file, side, side, fill) : null;
+        if (h.file2 == null || (a != null && (sw <= sh || sh <= 0))) {
+            return new Loaded(a, h.file);
+        }
+        Bitmap b = h.file2.exists() ? BitmapLoader.load(h.file2, side, side, fill) : null;
+        if (a == null) {
+            return new Loaded(b, h.file2);
+        }
+        if (b == null) {
+            return new Loaded(a, h.file);
+        }
+        try {
+            Loaded pair = new Loaded(sideBySide(a, b, fill, sw, sh), h.file);
+            pair.file2 = h.file2;
+            recycle(a);
+            recycle(b);
+            return pair;
+        } catch (OutOfMemoryError e) {
+            recycle(b);
+            return new Loaded(a, h.file);
         }
     }
 
@@ -1047,13 +1093,16 @@ public class MainActivity extends Activity {
 
     private void loadHistory(final int target) {
         navLoading = true;
-        final File f = history.get(target);
+        final Shown h = history.get(target);
         final int side = displaySide();
         final boolean fill = cfg.fill;
+        final int sw = root.getWidth();
+        final int sh = root.getHeight();
         navExec.execute(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = f.exists() ? BitmapLoader.load(f, side, side, fill) : null;
+                final Loaded l = reload(h, side, fill, sw, sh);
+                final Bitmap b = l.bitmap;
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
@@ -1065,7 +1114,7 @@ public class MainActivity extends Activity {
                         if (b == null) {
                             ui.post(nudgeReset);
                             // the file left the cache in the meantime
-                            int idx = history.indexOf(f);
+                            int idx = history.indexOf(h);
                             if (idx >= 0) {
                                 history.remove(idx);
                                 if (idx <= histPos) {
@@ -1074,13 +1123,13 @@ public class MainActivity extends Activity {
                             }
                             return;
                         }
-                        if (target < history.size() && history.get(target) == f) {
+                        if (target < history.size() && history.get(target) == h) {
                             histPos = target;
-                        } else if (history.lastIndexOf(f) >= 0) {
-                            histPos = history.lastIndexOf(f);
+                        } else if (history.lastIndexOf(h) >= 0) {
+                            histPos = history.lastIndexOf(h);
                         }
-                        shownFile2 = null; // from history: a single photo
-                        show(b, f, false);
+                        shownFile2 = l.file2;
+                        show(b, l.file, false);
                     }
                 });
             }
@@ -1329,7 +1378,7 @@ public class MainActivity extends Activity {
         hideStatus();
         updatePhotoInfo(file, shownFile2);
         if (isNew && file != null) {
-            history.add(file);
+            history.add(new Shown(file, shownFile2));
             while (history.size() > HISTORY_MAX) {
                 history.remove(0);
             }

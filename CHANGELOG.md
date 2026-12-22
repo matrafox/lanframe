@@ -11,6 +11,7 @@
   TLS 1.3 and modern ciphers) and up-to-date root certificates, so servers with Let's Encrypt
   certificates or a strict TLS configuration should work.
 - Immich v3: choosing albums no longer depends on the removed `shared` parameter.
+- Swiping back to two portrait photos shown side by side brings back both, not only the first one.
 - Weather and place names no longer fall back to unencrypted HTTP when HTTPS fails.
 
 ## 1.0.0 - 2026-12-21
