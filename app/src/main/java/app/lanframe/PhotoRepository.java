@@ -46,9 +46,7 @@ public class PhotoRepository {
         List<PhotoRef> out = new ArrayList<PhotoRef>();
         int dup = 0;
         for (PhotoRef r : list) {
-            String name = r.url.substring(r.url.lastIndexOf('/') + 1).toLowerCase();
-            String k = r.size > 0 ? name + "|" + r.size : r.url;
-            if (seen.add(k)) {
+            if (seen.add(r.id())) {
                 out.add(r);
             } else {
                 dup++;
@@ -152,18 +150,30 @@ public class PhotoRepository {
     }
 
     public synchronized PhotoRef next() {
-        if (order.isEmpty()) {
+        if (!hasVisible()) {
             return null;
         }
-        if (pos >= order.size()) {
-            pos = 0;
-            if ("random".equals(orderMode)) {
-                reshuffleAvoidingRecent();
-                orderDirty = true;
+        PhotoRef r;
+        do {
+            if (pos >= order.size()) {
+                pos = 0;
+                if ("random".equals(orderMode)) {
+                    reshuffleAvoidingRecent();
+                    orderDirty = true;
+                }
+                FileLog.i("New cycle: " + order.size() + " photos");
             }
-            FileLog.i("New cycle: " + order.size() + " photos");
+            r = order.get(pos++);
+        } while (HiddenPhotos.isHidden(r));
+        shownTotal++;
+        if (memoryUrls.contains(r.url)) {
+            memoryShown.put(r.url, shownTotal);
         }
-        PhotoRef r = order.get(pos++);
+        saveProgress();
+        return r;
+    }
+
+    private void saveProgress() {
         // the position is written for every photo (small file), so a restart / update
         // never replays photos already shown
         if (orderDirty) {
@@ -171,7 +181,113 @@ public class PhotoRepository {
         } else {
             savePos();
         }
-        return r;
+    }
+
+    /** At least one photo that is not hidden. */
+    public synchronized boolean hasVisible() {
+        for (PhotoRef r : order) {
+            if (!HiddenPhotos.isHidden(r)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Not synchronized as a whole: computing the keys may take a while the first time. */
+    public PhotoRef findByKey(String key) {
+        for (PhotoRef r : snapshot()) {
+            if (r.key().equals(key)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Photos no longer hidden: those whose turn already passed go back, at random, into the rest of
+     * the current cycle (in a sorted order they keep their place).
+     */
+    public synchronized void bringBack(Set<String> keys, Set<String> ids) {
+        if (!"random".equals(orderMode)) {
+            return;
+        }
+        List<PhotoRef> back = new ArrayList<PhotoRef>();
+        for (int i = pos - 1; i >= 0; i--) {
+            PhotoRef r = order.get(i);
+            if (ids.contains(r.id()) || (!keys.isEmpty() && keys.contains(r.key()))) {
+                back.add(order.remove(i));
+                pos--;
+            }
+        }
+        for (PhotoRef r : back) {
+            order.add(pos + rnd.nextInt(order.size() - pos + 1), r);
+        }
+        if (!back.isEmpty()) {
+            save();
+        }
+    }
+
+    // ---------- on this day ----------
+
+    /** One photo in this many is an "on this day" one, when there are any. */
+    private static final int MEMORY_EVERY = 5;
+    /** The same "on this day" photo comes back only after this many photos. */
+    private static final int MEMORY_GAP = 60;
+    private List<PhotoRef> memories = new ArrayList<PhotoRef>();
+    private final Set<String> memoryUrls = new HashSet<String>();
+    /** url -> value of shownTotal when it was last shown. */
+    private final Map<String, Integer> memoryShown = new LinkedHashMap<String, Integer>();
+    private int shownTotal;
+    private int sinceMemory;
+
+    /** Photos taken on this day in other years; empty = feature off or none. */
+    public synchronized void setMemories(List<PhotoRef> list) {
+        memories = new ArrayList<PhotoRef>(list);
+        Collections.shuffle(memories, rnd);
+        memoryUrls.clear();
+        for (PhotoRef r : memories) {
+            memoryUrls.add(r.url);
+        }
+        memoryShown.keySet().retainAll(memoryUrls);
+    }
+
+    /**
+     * The "on this day" photo whose turn it is, or null = take the next one in order. If it was still
+     * ahead in the current cycle, it counts as shown, so it does not appear a second time soon after.
+     */
+    public synchronized PhotoRef nextMemory() {
+        if (memories.isEmpty() || ++sinceMemory < MEMORY_EVERY) {
+            return null;
+        }
+        PhotoRef best = null;
+        int bestAt = 0;
+        for (PhotoRef r : memories) {
+            Integer at = memoryShown.get(r.url);
+            if ((at != null && shownTotal - at < MEMORY_GAP) || HiddenPhotos.isHidden(r)) {
+                continue;
+            }
+            int a = at == null ? Integer.MIN_VALUE : at;
+            if (best == null || a < bestAt) {
+                best = r;
+                bestAt = a;
+            }
+        }
+        if (best == null) {
+            return null;
+        }
+        sinceMemory = 0;
+        memoryShown.put(best.url, ++shownTotal);
+        if ("random".equals(orderMode)) {
+            for (int i = pos; i < order.size(); i++) {
+                if (order.get(i).url.equals(best.url)) {
+                    order.add(pos++, order.remove(i));
+                    orderDirty = true;
+                    saveProgress();
+                    break;
+                }
+            }
+        }
+        return best;
     }
 
     /** "3/450" for the log. */

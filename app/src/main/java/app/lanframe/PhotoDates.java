@@ -202,6 +202,33 @@ public final class PhotoDates {
         return out;
     }
 
+    /** Cache keys of the photos taken on this day (month and day of "today") in earlier years. */
+    public synchronized java.util.Set<String> keysOnThisDay(String today) {
+        java.util.Set<String> out = new java.util.HashSet<String>();
+        for (Map.Entry<String, Meta> e : map.entrySet()) {
+            if (yearsAgo(e.getValue().date, today) > 0) {
+                out.add(e.getKey());
+            }
+        }
+        return out;
+    }
+
+    /** Whole years between two dates (yyyy-MM-dd) on the same day of the year; 0 = another day. */
+    public static int yearsAgo(String iso, String today) {
+        if (iso == null || iso.length() != 10 || today.length() != 10 || !iso.substring(4).equals(today.substring(4))) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(today.substring(0, 4)) - Integer.parseInt(iso.substring(0, 4)));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
+    }
+
     /** "2023-08-26" -> "26 August 2023" (in the app language). */
     public static String format(String iso) {
         try {

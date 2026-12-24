@@ -32,6 +32,10 @@ public class Config {
     public final boolean showPhotoDate;
     public final boolean showPhotoPlace;
     public final boolean dualPortrait;
+    /** Blurred copy of the photo instead of black bars. */
+    public final boolean blurBackground;
+    /** Photos taken on this day in other years come up more often. */
+    public final boolean onThisDay;
     public final boolean autoBrightness;
     public final float photoDateScale;
     /** Where the photo date and place go: auto (opposite the clock), top, bottom. */
@@ -77,6 +81,8 @@ public class Config {
         showPhotoDate = p.getBoolean("show_photo_date", false);
         showPhotoPlace = p.getBoolean("show_photo_place", false);
         dualPortrait = p.getBoolean("dual_portrait", false);
+        blurBackground = p.getBoolean("blur_background", false);
+        onThisDay = p.getBoolean("on_this_day", false);
         autoBrightness = p.getBoolean("auto_brightness", false);
         float ds = 1f;
         try {

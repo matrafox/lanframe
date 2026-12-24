@@ -108,6 +108,8 @@ public class MainActivity extends Activity {
     private Bitmap pending;
     private File pendingFile;
     private String pendingWhy = "";
+    /** Blurred background of the pending photo, or null. */
+    private Bitmap pendingBlur;
     private int pendingCycle = -1;
     private int pendingCycle2 = -1;
     /** Recently shown (cache) files, for swiping back. */
@@ -245,6 +247,8 @@ public class MainActivity extends Activity {
         }
     };
     private boolean showNextWhenReady;
+    /** Started after a tablet restart, not by a person: at night the screen stays off. */
+    private boolean startedByBoot;
     private boolean preparing;
     private boolean fading;
     /** Dark screen (night, temperature or network); the slideshow is stopped. */
@@ -272,6 +276,7 @@ public class MainActivity extends Activity {
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         Lang.apply(this);
         langCode = Lang.code(this);
+        startedByBoot = savedInstanceState == null && getIntent().getBooleanExtra(BootReceiver.EXTRA_BOOT, false);
         setContentView(R.layout.activity_main);
         ControlServer.setTarget(remoteTarget);
 
@@ -344,7 +349,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onLongPress(MotionEvent e) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                showPhotoMenu();
             }
 
             @Override
@@ -417,14 +422,20 @@ public class MainActivity extends Activity {
         clockTime.setVisibility(cfg.showClock ? View.VISIBLE : View.GONE);
         clockDate.setVisibility(cfg.showClock ? View.VISIBLE : View.GONE);
         applyWidgetLayout();
-        if (!cfg.showPhotoDate && !cfg.showPhotoPlace) {
+        if (!cfg.showPhotoDate && !cfg.showPhotoPlace && !cfg.onThisDay) {
             photoInfo.setVisibility(View.GONE);
+        }
+        if (!cfg.blurBackground || cfg.fill) {
+            imageA.setBackground(null);
+            imageB.setBackground(null);
         }
 
         applySources();
         if (!cfg.order.equals(repo.getOrderMode())) {
             repo.setOrder(cfg.order);
         }
+        bringBackRestored();
+        refreshMemories();
 
         if (!cfg.isSourceConfigured() && cache.listCached().isEmpty()) {
             showStatus(getString(R.string.status_not_configured));
@@ -434,9 +445,11 @@ public class MainActivity extends Activity {
 
         updateDate();
         // returning to the frame at night = a user action (power button, leaving settings)
-        if (NightScheduler.isNight(cfg)) {
+        // (but not when the tablet restarted by itself, e.g. after a power cut)
+        if (NightScheduler.isNight(cfg) && !startedByBoot) {
             startManualWake();
         }
+        startedByBoot = false;
         updateDark();
         if (!night) {
             ui.removeCallbacks(tick);
@@ -481,6 +494,8 @@ public class MainActivity extends Activity {
             unregisterReceiver(netReceiver);
             netReceiverOn = false;
         }
+        closePhotoMenu();
+        hideUndo();
         // precache keeps running while settings are open; it stops only in onDestroy
         ui.removeCallbacksAndMessages(null);
         if (wifiLock.isHeld()) {
@@ -547,7 +562,7 @@ public class MainActivity extends Activity {
             new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
                 @Override
                 public void onSharedPreferenceChanged(android.content.SharedPreferences sp, String key) {
-                    if ("show_photo_date".equals(key) || "show_photo_place".equals(key)) {
+                    if ("show_photo_date".equals(key) || "show_photo_place".equals(key) || "on_this_day".equals(key)) {
                         ui.post(new Runnable() {
                             @Override
                             public void run() {
@@ -555,7 +570,7 @@ public class MainActivity extends Activity {
                                     return;
                                 }
                                 cfg = Config.load(MainActivity.this);
-                                if (cfg.showPhotoDate || cfg.showPhotoPlace) {
+                                if (needsDates()) {
                                     // fill in dates for photos already in the cache
                                     ui.removeCallbacks(precacheStarter);
                                     ui.postDelayed(precacheStarter, 500);
@@ -639,6 +654,7 @@ public class MainActivity extends Activity {
                                 return;
                             }
                             scheduleRefresh(d);
+                            refreshMemories();
                             ui.removeCallbacks(precacheStarter);
                             ui.post(precacheStarter);
                             if (current == null && pending == null && !preparing) {
@@ -660,7 +676,7 @@ public class MainActivity extends Activity {
             if (night || fading || paused) {
                 return;
             }
-            if (histPos >= 0 && histPos < history.size() - 1) {
+            if (histPos < history.size() - 1) {
                 // the user went back in history: advance through history up to the end
                 loadHistory(histPos + 1);
                 ui.postDelayed(tick, cfg.intervalSec * 1000L);
@@ -671,7 +687,7 @@ public class MainActivity extends Activity {
                 pendingFile = null;
                 shownFile2 = pendingFile2;
                 pendingFile2 = null;
-                show(b, f, true);
+                show(b, f, true, pendingBlur);
                 ui.postDelayed(tick, cfg.intervalSec * 1000L);
                 if (++shownSinceSave >= 20) {
                     shownSinceSave = 0;
@@ -707,6 +723,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 final Loaded l = dual ? loadDual(src, side, fill, sw, sh) : takeCarryOrLoad(src, side, fill);
+                addBlur(l, fill, sw, sh);
                 final Bitmap b = l != null ? l.bitmap : null;
                 ui.post(new Runnable() {
                     @Override
@@ -717,8 +734,11 @@ public class MainActivity extends Activity {
                             return;
                         }
                         if (b == null) {
-                            if (current == null) {
-                                showStatus(getString(cfg.isSourceConfigured()
+                            if (current == null || history.isEmpty()) {
+                                // nothing left to show (also after hiding the last photo)
+                                clearPhoto();
+                                boolean allHidden = repo.size() > 0 && !repo.hasVisible();
+                                showStatus(allHidden ? getString(R.string.status_all_hidden) : getString(cfg.isSourceConfigured()
                                         ? R.string.status_no_photos : R.string.status_not_configured));
                             }
                             return;
@@ -727,6 +747,7 @@ public class MainActivity extends Activity {
                         pending = b;
                         pendingFile = l.file;
                         pendingWhy = l.why;
+                        pendingBlur = l.blur;
                         pendingFile2 = l.file2;
                         pendingCycle = l.cycle;
                         pendingCycle2 = l.cycle2;
@@ -749,8 +770,11 @@ public class MainActivity extends Activity {
         int tries = 0;
         int scanned = 0;
         int limit = Math.max(MAX_ATTEMPTS, Math.min(repo.size(), 300));
+        PhotoRef memory = cfg.onThisDay ? repo.nextMemory() : null;
         while (scanned < limit && tries < MAX_ATTEMPTS) {
-            PhotoRef ref = repo.next();
+            boolean isMemory = memory != null;
+            PhotoRef ref = isMemory ? memory : repo.next();
+            memory = null;
             if (ref == null) {
                 break;
             }
@@ -780,8 +804,8 @@ public class MainActivity extends Activity {
             }
             Bitmap b = BitmapLoader.load(f, side, side, fill);
             if (b != null) {
-                Loaded l = new Loaded(b, f).why("cycle " + repo.position());
-                l.cycle = repo.cycle();
+                Loaded l = new Loaded(b, f).why(isMemory ? "on this day" : "cycle " + repo.position());
+                l.cycle = isMemory ? -1 : repo.cycle();
                 return l;
             }
             tries++;
@@ -810,6 +834,9 @@ public class MainActivity extends Activity {
     private Loaded takeCarryOrLoad(Sources src, int side, boolean fill) {
         while (!carry.isEmpty()) {
             Loaded c = carry.poll();
+            if (HiddenPhotos.isHiddenKey(PhotoDates.keyOfCacheFile(c.file))) {
+                continue;
+            }
             Bitmap b = c.file.exists() ? BitmapLoader.load(c.file, side, side, fill) : null;
             if (b != null) {
                 Loaded l = new Loaded(b, c.file).why(c.why + " (postponed)");
@@ -885,9 +912,34 @@ public class MainActivity extends Activity {
         int gap = Math.max(2, Math.round(6 * getResources().getDisplayMetrics().density));
         int half = (sw - gap) / 2;
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        if (cfg.blurBackground && !fill) {
+            drawBlur(c, a, new android.graphics.Rect(0, 0, half, sh), p);
+            drawBlur(c, b, new android.graphics.Rect(sw - half, 0, sw, sh), p);
+        }
         drawInto(c, a, new android.graphics.Rect(0, 0, half, sh), fill, p);
         drawInto(c, b, new android.graphics.Rect(sw - half, 0, sw, sh), fill, p);
         return out;
+    }
+
+    private static void drawBlur(android.graphics.Canvas c, Bitmap photo, android.graphics.Rect box,
+                                 android.graphics.Paint p) {
+        Bitmap blur = Blur.of(photo, box.width(), box.height());
+        if (blur != null) {
+            c.drawBitmap(blur, null, box, p);
+            blur.recycle();
+        }
+    }
+
+    /** Blurred background for a single photo (two photos have it drawn in already). Background thread. */
+    private void addBlur(Loaded l, boolean fill, int sw, int sh) {
+        if (!cfg.blurBackground || fill || l == null || l.bitmap == null || l.file2 != null || sw <= 0 || sh <= 0) {
+            return;
+        }
+        float photo = l.bitmap.getWidth() / (float) l.bitmap.getHeight();
+        float screen = sw / (float) sh;
+        if (Math.abs(photo / screen - 1f) > 0.01f) { // otherwise there are no bars
+            l.blur = Blur.of(l.bitmap, sw, sh);
+        }
     }
 
     /**
@@ -940,6 +992,8 @@ public class MainActivity extends Activity {
         String why = "";
         /** Second photo, when two portrait photos are side by side. */
         File file2;
+        /** Small blurred background (see Blur), or null. */
+        Bitmap blur;
         /** Cycle the photo was taken from (for repeat detection). */
         int cycle = -1;
         int cycle2 = -1;
@@ -1027,7 +1081,7 @@ public class MainActivity extends Activity {
                 pendingFile = null;
                 shownFile2 = pendingFile2;
                 pendingFile2 = null;
-                show(b, f, true);
+                show(b, f, true, pendingBlur);
             } else {
                 showNextWhenReady = true;
                 if (!preparing) {
@@ -1040,6 +1094,295 @@ public class MainActivity extends Activity {
         if (target >= 0 && target < history.size()) {
             loadHistory(target);
         }
+    }
+
+    // ---------- hide a photo ----------
+
+    private static final long MENU_MS = 20 * 1000L;
+    private static final long UNDO_MS = 8 * 1000L;
+    private android.app.AlertDialog photoMenu;
+    private LinearLayout undoBar;
+    private Runnable undoAction;
+
+    private final Runnable menuCloser = new Runnable() {
+        @Override
+        public void run() {
+            closePhotoMenu();
+        }
+    };
+
+    private final Runnable undoCloser = new Runnable() {
+        @Override
+        public void run() {
+            hideUndo();
+        }
+    };
+
+    private void openSettings() {
+        startActivity(new Intent(this, SettingsActivity.class));
+    }
+
+    /** Long press: hide the photo (for two portrait photos: the left or the right one) or open the settings. */
+    private void showPhotoMenu() {
+        final Shown h = histPos >= 0 && histPos < history.size() ? history.get(histPos) : null;
+        if (night || current == null || h == null) {
+            openSettings();
+            return;
+        }
+        // shownFile2, not h.file2: in portrait only the first photo of a pair is on screen
+        final boolean pair = shownFile2 != null;
+        String[] items = pair
+                ? new String[]{Lang.s(R.string.menu_hide_left), Lang.s(R.string.menu_hide_right), Lang.s(R.string.menu_settings)}
+                : new String[]{Lang.s(R.string.menu_hide), Lang.s(R.string.menu_settings)};
+        closePhotoMenu();
+        photoMenu = new android.app.AlertDialog.Builder(this)
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        if (which == 0) {
+                            hidePhoto(h, h.file);
+                        } else if (pair && which == 1) {
+                            hidePhoto(h, h.file2);
+                        } else {
+                            openSettings();
+                        }
+                    }
+                }).create();
+        photoMenu.show();
+        ui.removeCallbacks(menuCloser);
+        ui.postDelayed(menuCloser, MENU_MS);
+    }
+
+    private void closePhotoMenu() {
+        if (photoMenu != null) {
+            photoMenu.dismiss();
+            photoMenu = null;
+        }
+    }
+
+    /** Hides one photo of a screen; the other photo of a pair stays, alone. */
+    private void hidePhoto(final Shown h, final File target) {
+        String key = PhotoDates.keyOfCacheFile(target);
+        if (key == null) {
+            return;
+        }
+        final HiddenPhotos.Entry entry = HiddenPhotos.hide(key, target, dates.get(key), dates.place(key), repo);
+        if (target.equals(pendingFile) || target.equals(pendingFile2)) {
+            recycle(pending);
+            pending = null;
+            pendingFile = null;
+            pendingFile2 = null;
+        }
+        final int at = history.indexOf(h);
+        boolean onScreen = at >= 0 && at == histPos;
+        Shown left = null;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            Shown s = history.get(i);
+            if (!target.equals(s.file) && !target.equals(s.file2)) {
+                continue;
+            }
+            File other = target.equals(s.file) ? s.file2 : s.file;
+            if (other != null && !other.equals(target)) {
+                Shown alone = new Shown(other, null);
+                history.set(i, alone);
+                if (s == h) {
+                    left = alone;
+                }
+            } else {
+                history.remove(i);
+                if (i <= histPos) {
+                    histPos--;
+                }
+            }
+        }
+        if (onScreen) {
+            leaveHidden(left);
+        }
+        final Shown alone = left;
+        showUndo(new Runnable() {
+            @Override
+            public void run() {
+                HiddenPhotos.undo(entry);
+                int i = alone == null ? -1 : history.indexOf(alone);
+                if (i >= 0) {
+                    history.set(i, h);
+                } else {
+                    i = Math.max(0, Math.min(at, history.size()));
+                    history.add(i, h);
+                    if (i <= histPos) {
+                        histPos++;
+                    }
+                }
+                showFromHistory(h);
+            }
+        });
+    }
+
+    /** After hiding: the remaining photo of the pair, or the next photo. */
+    private void leaveHidden(final Shown left) {
+        if (left != null) {
+            showFromHistory(left);
+        } else if (fading || navLoading) {
+            ui.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    leaveHidden(null);
+                }
+            }, 150);
+        } else {
+            navigate(1);
+        }
+    }
+
+    /** Shows a screen from the history as soon as the current change is over. */
+    private void showFromHistory(final Shown s) {
+        if (night) {
+            return;
+        }
+        if (fading || navLoading) {
+            ui.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    showFromHistory(s);
+                }
+            }, 150);
+            return;
+        }
+        int i = history.indexOf(s);
+        if (i < 0) {
+            return;
+        }
+        showNextWhenReady = false;
+        ui.removeCallbacks(tick);
+        ui.postDelayed(tick, cfg.intervalSec * 1000L);
+        loadHistory(i);
+    }
+
+    /** "Photo hidden - Undo", at the bottom, for a few seconds. */
+    private void showUndo(Runnable action) {
+        undoAction = action;
+        if (undoBar == null) {
+            float d = getResources().getDisplayMetrics().density;
+            int pad = Math.round(16 * d);
+            undoBar = new LinearLayout(this);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xE6222222);
+            bg.setCornerRadius(8 * d);
+            undoBar.setBackground(bg);
+            undoBar.setClickable(true); // a tap next to "Undo" must not pause the slideshow
+            TextView t = new TextView(this);
+            t.setText(Lang.s(R.string.photo_hidden));
+            t.setTextColor(0xFFFFFFFF);
+            t.setTextSize(18);
+            t.setPadding(pad, pad, pad, pad);
+            undoBar.addView(t);
+            TextView u = new TextView(this);
+            u.setText(Lang.s(R.string.undo));
+            u.setTextColor(getResources().getColor(R.color.accent));
+            u.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            u.setTextSize(18);
+            u.setPadding(pad, pad, pad, pad);
+            u.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Runnable r = undoAction;
+                    hideUndo();
+                    if (r != null) {
+                        r.run();
+                    }
+                }
+            });
+            undoBar.addView(u);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            lp.bottomMargin = Math.round(48 * d);
+            ((FrameLayout) root).addView(undoBar, lp);
+        }
+        undoBar.setVisibility(View.VISIBLE);
+        ui.removeCallbacks(undoCloser);
+        ui.postDelayed(undoCloser, UNDO_MS);
+    }
+
+    private void hideUndo() {
+        undoAction = null;
+        if (undoBar != null) {
+            undoBar.setVisibility(View.GONE);
+        }
+    }
+
+    /** Photos shown again from the "Hidden photos" list go back into the current cycle. */
+    private void bringBackRestored() {
+        List<HiddenPhotos.Entry> back = HiddenPhotos.takeRestored();
+        if (back.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> all = new java.util.HashSet<String>();
+        // keys only for photos without a known identity
+        final java.util.Set<String> keys = new java.util.HashSet<String>();
+        final java.util.Set<String> ids = new java.util.HashSet<String>();
+        for (HiddenPhotos.Entry e : back) {
+            all.add(e.key);
+            if (e.id.length() > 0) {
+                ids.add(e.id);
+            } else {
+                keys.add(e.key);
+            }
+        }
+        // seen again in the same cycle on purpose: not a repeat
+        for (String name : new ArrayList<String>(lastShown.keySet())) {
+            if (all.contains(PhotoDates.keyOfCacheFile(new File(name)))) {
+                lastShown.remove(name);
+            }
+        }
+        listExec.execute(new Runnable() {
+            @Override
+            public void run() {
+                repo.bringBack(keys, ids);
+            }
+        });
+    }
+
+    /** Black screen instead of a photo that must not be shown any more. */
+    private void clearPhoto() {
+        front.setImageDrawable(null);
+        front.setBackground(null);
+        recycle(current);
+        current = null;
+        shownFile2 = null;
+        photoInfo.setVisibility(View.GONE);
+        photoInfo2.setVisibility(View.GONE);
+    }
+
+    // ---------- on this day ----------
+
+    /** The day for which the "on this day" photos were last looked up. */
+    private String memoryDay;
+
+    private void refreshMemories() {
+        if (destroyed) {
+            return;
+        }
+        final boolean on = cfg.onThisDay;
+        final String day = PhotoDates.today();
+        memoryDay = day;
+        listExec.execute(new Runnable() {
+            @Override
+            public void run() {
+                List<PhotoRef> out = new ArrayList<PhotoRef>();
+                java.util.Set<String> keys = on ? dates.keysOnThisDay(day) : new java.util.HashSet<String>();
+                if (!keys.isEmpty()) {
+                    for (PhotoRef r : repo.snapshot()) {
+                        if (keys.contains(r.key())) {
+                            out.add(r);
+                        }
+                    }
+                }
+                repo.setMemories(out);
+                if (on) {
+                    FileLog.i("On this day: " + out.size() + " photos");
+                }
+            }
+        });
     }
 
     private void togglePause() {
@@ -1102,6 +1445,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 final Loaded l = reload(h, side, fill, sw, sh);
+                addBlur(l, fill, sw, sh);
                 final Bitmap b = l.bitmap;
                 ui.post(new Runnable() {
                     @Override
@@ -1129,7 +1473,7 @@ public class MainActivity extends Activity {
                             histPos = history.lastIndexOf(h);
                         }
                         shownFile2 = l.file2;
-                        show(b, l.file, false);
+                        show(b, l.file, false, l.blur);
                     }
                 });
             }
@@ -1268,6 +1612,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean needsDates() {
+        return cfg.showPhotoDate || cfg.showPhotoPlace || cfg.onThisDay;
+    }
+
     /** Downloads and downscales, in the background, every photo not yet cached, one by one. */
     private void startPrecache() {
         final String mode = cfg.precache;
@@ -1275,7 +1623,7 @@ public class MainActivity extends Activity {
             precacheAgain = true;
             return;
         }
-        if (("off".equals(mode) && !cfg.showPhotoDate && !cfg.showPhotoPlace) || !cfg.isSourceConfigured()
+        if (("off".equals(mode) && !needsDates()) || !cfg.isSourceConfigured()
                 || repo.size() == 0) {
             return;
         }
@@ -1292,7 +1640,7 @@ public class MainActivity extends Activity {
                 int added = 0;
                 int skipped = 0;
                 final boolean needPlace = cfg.showPhotoPlace;
-                final boolean needDates = cfg.showPhotoDate || needPlace;
+                final boolean needDates = needsDates();
                 int datesFilled = 0;
                 String stop = "complete";
                 try {
@@ -1300,6 +1648,9 @@ public class MainActivity extends Activity {
                         if (precacheCancel) {
                             stop = "app not in foreground";
                             break;
+                        }
+                        if (HiddenPhotos.isHidden(r)) {
+                            continue;
                         }
                         if (cache.has(r)) {
                             inCache++;
@@ -1360,6 +1711,14 @@ public class MainActivity extends Activity {
                 FileLog.i("Precache stopped (" + stop + "): " + added + " new, " + inCache + "/" + all.size()
                         + " cached" + (skipped > 0 ? ", " + skipped + " network photos postponed" : "")
                         + (needDates ? ", dates filled: " + datesFilled : ""));
+                if (cfg.onThisDay && added + datesFilled > 0) {
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            refreshMemories();
+                        }
+                    });
+                }
                 // the list changed while running (e.g. a folder was added): one more pass
                 if (precacheAgain || ("complete".equals(stop) && repo.size() != all.size())) {
                     ui.postDelayed(precacheStarter, 2000);
@@ -1368,7 +1727,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void show(final Bitmap b, File file, boolean isNew) {
+    private void show(final Bitmap b, File file, boolean isNew, Bitmap blur) {
         if (isNew) {
             noteShown(file, pendingWhy, pendingCycle);
             if (shownFile2 != null) {
@@ -1389,6 +1748,7 @@ public class MainActivity extends Activity {
         final Bitmap oldBmp = current;
 
         back.setImageBitmap(b);
+        back.setBackground(blur == null ? null : new android.graphics.drawable.BitmapDrawable(getResources(), blur));
         current = b;
         front = back;
         fading = true;
@@ -1400,6 +1760,12 @@ public class MainActivity extends Activity {
         long ms = dir != 0 ? SWIPE_FADE_MS : FADE_MS;
         back.setAlpha(0f);
         back.setTranslationX(0f);
+        if (blur != null) {
+            back.animate().withLayer(); // photo + background fade as one picture, drawn once
+        }
+        if (old.getBackground() != null) {
+            old.animate().withLayer();
+        }
         back.animate().alpha(1f).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
                 .setDuration(ms).start();
         old.animate().alpha(0f).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
@@ -1410,6 +1776,7 @@ public class MainActivity extends Activity {
                 old.setAlpha(0f);
                 old.setTranslationX(0f);
                 old.setImageDrawable(null);
+                old.setBackground(null);
                 recycle(oldBmp);
                 fading = false;
                 if (!destroyed && !night && pending == null && !preparing) {
@@ -1453,8 +1820,13 @@ public class MainActivity extends Activity {
     private void fillInfo(File f, LinearLayout box, TextView date, TextView place) {
         String key = f == null ? null : PhotoDates.keyOfCacheFile(f);
         String d = cfg.showPhotoDate && key != null ? dates.get(key) : null;
-        boolean showDate = d != null && !PhotoDates.UNKNOWN.equals(d);
-        date.setText(showDate ? PhotoDates.format(d) : "");
+        String text = d != null && !PhotoDates.UNKNOWN.equals(d) ? PhotoDates.format(d) : "";
+        int years = cfg.onThisDay && key != null ? PhotoDates.yearsAgo(dates.get(key), PhotoDates.today()) : 0;
+        if (years > 0) {
+            text = (text.isEmpty() ? "" : text + " \u00B7 ") + Lang.q(R.plurals.years_ago, years);
+        }
+        boolean showDate = !text.isEmpty();
+        date.setText(text);
         date.setVisibility(showDate ? View.VISIBLE : View.GONE);
 
         String p = cfg.showPhotoPlace && key != null ? dates.place(key) : null;
@@ -1713,6 +2085,9 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             updateDate();
+            if (cfg.onThisDay && !PhotoDates.today().equals(memoryDay)) {
+                refreshMemories();
+            }
             updateDark();
             ui.postDelayed(this, 60 * 1000L);
         }
@@ -1756,6 +2131,8 @@ public class MainActivity extends Activity {
             ui.removeCallbacks(tick);
             paused = false; // in the morning the slideshow starts normally
             nightOverlay.setVisibility(View.VISIBLE);
+            closePhotoMenu();
+            hideUndo();
             lp.screenBrightness = 0.01f;
             getWindow().setAttributes(lp);
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

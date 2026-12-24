@@ -30,6 +30,10 @@
             android:entries="@array/orientation_entries" android:entryValues="@array/orientation_values" />
         <CheckBoxPreference android:key="dual_portrait" android:title="@string/pref_dual"
             android:summary="@string/pref_dual_summary" android:defaultValue="false" />
+        <CheckBoxPreference android:key="blur_background" android:title="@string/pref_blur"
+            android:summary="@string/pref_blur_summary" android:defaultValue="false" />
+        <CheckBoxPreference android:key="on_this_day" android:title="@string/pref_on_this_day"
+            android:summary="@string/pref_on_this_day_summary" android:defaultValue="false" />
         <CheckBoxPreference android:key="auto_brightness" android:title="@string/pref_auto_bright"
             android:summary="@string/pref_auto_bright_summary" android:defaultValue="false" />
         <CheckBoxPreference android:key="show_clock" android:title="@string/pref_clock" android:defaultValue="true" />
@@ -46,6 +50,8 @@
         <ListPreference android:key="widget_scale" android:title="@string/pref_widget_scale" android:defaultValue="1"
             android:entries="@array/widget_scale_entries" android:entryValues="@array/widget_scale_values" />
     </PreferenceScreen>
+
+    <Preference android:key="hidden_photos" android:icon="@drawable/ic_pref_hidden" android:title="@string/hidden_title" />
 
     <PreferenceScreen android:key="screen_weather" android:icon="@drawable/ic_pref_weather" android:title="@string/scr_weather">
         <CheckBoxPreference android:key="show_weather" android:title="@string/pref_weather" android:defaultValue="true" />
@@ -119,6 +125,9 @@
         <Preference android:key="plug_test" android:title="@string/pref_plug_test" android:dependency="plug_enabled" />
         <Preference android:key="plug_now" android:title="@string/pref_plug_now" android:selectable="false" />
     </PreferenceScreen>
+
+    <CheckBoxPreference android:key="autostart" android:icon="@drawable/ic_pref_autostart" android:title="@string/pref_autostart"
+        android:summary="@string/pref_autostart_summary" android:defaultValue="false" />
 
     <Preference android:key="about" android:icon="@drawable/ic_pref_about" android:title="@string/pref_about" android:selectable="false" />
 </PreferenceScreen>

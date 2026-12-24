@@ -225,4 +225,31 @@ Comenzi: /next /prev /pause /resume /toggle /screen/off /screen/on /status</stri
         <item quantity="few">%d conexiuni</item>
         <item quantity="other">%d de conexiuni</item>
     </plurals>
+    <string name="menu_settings">Setări</string>
+    <string name="menu_hide">Ascunde poza</string>
+    <string name="menu_hide_left">Ascunde poza din stânga</string>
+    <string name="menu_hide_right">Ascunde poza din dreapta</string>
+    <string name="photo_hidden">Poză ascunsă</string>
+    <string name="undo">Anulează</string>
+    <string name="status_all_hidden">Toate pozele sunt ascunse.\nȚine apăsat pe ecran, apoi Poze ascunse.</string>
+    <string name="hidden_title">Poze ascunse</string>
+    <string name="hidden_none">Niciuna. Ține apăsat pe o poză de pe ramă ca să o ascunzi</string>
+    <string name="hidden_empty">Nicio poză ascunsă.\nȚine apăsat pe o poză de pe ramă ca să o ascunzi.</string>
+    <string name="hidden_show_again">Arată din nou</string>
+    <string name="hidden_show_n">Arată din nou: %1$s</string>
+    <string name="hidden_show_all">Arată-le pe toate</string>
+    <string name="hidden_show_all_ask">Vor apărea din nou pe ramă: %1$s.</string>
+    <string name="hidden_restored">Din nou pe ramă: %1$s</string>
+    <string name="hidden_close">Închide</string>
+    <string name="pref_blur">Fundal estompat</string>
+    <string name="pref_blur_summary">Umple benzile negre din jurul pozei cu o copie estompată a ei</string>
+    <string name="pref_on_this_day">În această zi</string>
+    <string name="pref_on_this_day_summary">Pozele făcute la data de azi în alți ani apar mai des, cu numărul de ani</string>
+    <string name="pref_autostart">Pornește odată cu tableta</string>
+    <string name="pref_autostart_summary">Deschide rama după repornirea tabletei. Android 10 și mai nou poate bloca asta</string>
+    <plurals name="years_ago">
+        <item quantity="one">acum %d an</item>
+        <item quantity="few">acum %d ani</item>
+        <item quantity="other">acum %d de ani</item>
+    </plurals>
 </resources>

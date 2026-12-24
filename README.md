@@ -23,6 +23,10 @@ when the PC is off.
 - Fit or fill, orientation auto (sensor, ignores rotation lock) / landscape / portrait
 - Two portrait photos side by side on a landscape screen (optional)
 - Swipe for next / previous, tap to pause (with an on-screen pause / play icon)
+- Blurred background instead of black bars (optional)
+- "On this day": photos from the same date in other years come up more often (optional)
+- Hide a photo you do not want on the frame (long press) and bring it back from a list of thumbnails;
+  the files themselves are never touched
 - Photo date (EXIF or file name) and place (GPS -> town name), position and size configurable
 
 **Clock and weather**
@@ -30,6 +34,7 @@ when the PC is off.
 - Location from GPS / network or a city name; position and size configurable
 
 **Runs unattended**
+- Starts with the tablet, e.g. after a power cut (optional; Android 10 and newer may block it)
 - Background download of new photos (Wi-Fi only / always / off), cache on internal storage or SD card,
   size limit, cached resolution matched to the screen
 - Keeps showing cached photos when a source is offline and picks it up again when it is back
@@ -54,7 +59,8 @@ when the PC is off.
 1. Download the latest `lanframe-x.y.z.apk` from [Releases](../../releases).
 2. On the tablet allow installing from unknown sources and open the APK
    (or `adb install lanframe-x.y.z.apk`).
-3. Start LanFrame and **long-press the screen** to open the settings.
+3. Start LanFrame and **long-press the screen** to open the settings
+   (once photos are shown: long-press, then Settings).
 
 ## Setup
 - **Windows / NAS share:** Settings -> Photo sources -> Connections -> Add. Enter the PC name or IP,

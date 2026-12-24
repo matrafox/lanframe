@@ -22,6 +22,9 @@ the shelf.
 ## Features
 - True shuffle: every photo once per cycle, no early repeats
 - Two portrait photos side by side on landscape screens
+- Blurred background instead of black bars
+- "On this day": photos from the same date in other years
+- Hide a photo and bring it back from a list of thumbnails
 - Photo date and place (EXIF / GPS, or from Immich)
 - Clock, date and weather with tomorrow's forecast
 - Swipe for next / previous, tap to pause

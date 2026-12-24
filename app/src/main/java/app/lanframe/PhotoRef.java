@@ -46,15 +46,32 @@ public class PhotoRef {
         return localFile != null;
     }
 
+    /** Same photo in another place: file name + size; without a known size (0) only the url. */
+    public String id() {
+        return size > 0 ? url.substring(url.lastIndexOf('/') + 1).toLowerCase() + "|" + size : url;
+    }
+
+    /** Computed once: comparing the whole index is slow on old tablets otherwise. */
+    private String key;
+
     /** Stable cache key; changes when the source file changes. */
     public String key() {
+        String k = key;
+        if (k == null) {
+            k = computeKey();
+            key = k;
+        }
+        return k;
+    }
+
+    private String computeKey() {
         String s = url + "|" + size + "|" + mtime;
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");
             byte[] d = md.digest(s.getBytes("UTF-8"));
             StringBuilder sb = new StringBuilder();
             for (byte b : d) {
-                sb.append(String.format("%02x", b & 0xff));
+                sb.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
             }
             return sb.toString();
         } catch (Exception e) {

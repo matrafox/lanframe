@@ -12,6 +12,7 @@ public class LanFrameApp extends MultiDexApplication {
         FileLog.init(this);
         FileLog.i("App start");
         Lang.init(this);
+        HiddenPhotos.init(new java.io.File(getFilesDir(), "hidden"));
         Tls.init(this);
         ChargePlug.schedule(this);
         ControlServer.sync(this);

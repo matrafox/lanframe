@@ -414,7 +414,12 @@ public class PhotoCache {
 
     /** Like randomCached, but avoids the excluded files (when possible). */
     public File randomCachedExcept(java.util.Random rnd, java.util.Set<String> exclude) {
-        List<File> l = listCached();
+        List<File> l = new ArrayList<File>();
+        for (File f : listCached()) {
+            if (!HiddenPhotos.isHiddenKey(PhotoDates.keyOfCacheFile(f))) {
+                l.add(f);
+            }
+        }
         if (l.isEmpty()) {
             return null;
         }

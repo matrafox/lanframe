@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <!-- SD card mounted the "old" way (vfat, gid sdcard_rw) on Allwinner-style 4.4 firmware -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
@@ -41,6 +42,21 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@style/SettingsTheme" />
 
+        <activity
+            android:name=".HiddenActivity"
+            android:exported="false"
+            android:label="@string/hidden_title"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/SettingsTheme" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".WakeReceiver"
             android:exported="false" />

@@ -77,6 +77,13 @@ public class SettingsActivity extends PreferenceActivity
             }
         });
 
+        findPreference("hidden_photos").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                startActivity(new android.content.Intent(SettingsActivity.this, HiddenActivity.class));
+                return true;
+            }
+        });
         findPreference("immich_conns").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(Preference preference) {
@@ -295,6 +302,8 @@ public class SettingsActivity extends PreferenceActivity
             parts.add("Local: " + Lang.q(R.plurals.folders, c.localFolders.size()));
         }
         setSummary("screen_sources", parts.isEmpty() ? Lang.s(R.string.not_configured) : join(parts, " \u00B7 "));
+        int hidden = HiddenPhotos.size();
+        setSummary("hidden_photos", hidden == 0 ? Lang.s(R.string.hidden_none) : Lang.q(R.plurals.photos, hidden));
         setSummary("screen_display", entry("interval") + " \u00B7 " + entry("scale") + " \u00B7 " + entry("order"));
         setSummary("screen_weather", !c.showWeather ? Lang.s(R.string.off_f)
                 : (c.weatherCity.isEmpty() ? Lang.s(R.string.weather_here) : Lang.s(R.string.weather_city, c.weatherCity)));

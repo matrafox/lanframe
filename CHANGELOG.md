@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 - 2026-12-24
+### Added
+- Hide a photo: long-press it on the frame (for two portrait photos, choose the left or the right one),
+  with Undo for a few seconds. Settings -> Hidden photos shows them as thumbnails; tap one to see it
+  large and show it again, tick several, or show all again. The original files are never touched.
+- Blurred background (optional): a blurred copy of the photo instead of black bars.
+- On this day (optional): photos taken on today's date in other years come up more often, with the
+  number of years.
+- Start with the tablet (optional): opens the frame after a restart. During the night schedule the
+  screen stays off. Android 10 and newer may block this.
+
+### Changed
+- A long press now opens a small menu: hide the photo or open the settings.
+
 ## 1.0.1 - 2026-12-22
 ### Added
 - Immich over HTTPS with a self-signed certificate: the certificate's SHA-256 fingerprint is shown and,
