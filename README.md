@@ -27,6 +27,7 @@ when the PC is off.
 
 **Clock and weather**
 - Clock and date, current weather, today's min/max and tomorrow's forecast (Open-Meteo, no API key)
+- Weather temperatures in Celsius (default) or Fahrenheit, selectable in Weather settings
 - Location from GPS / network or a city name; position and size configurable
 
 **Runs unattended**

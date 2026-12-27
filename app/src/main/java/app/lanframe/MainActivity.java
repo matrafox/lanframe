@@ -1611,7 +1611,7 @@ public class MainActivity extends Activity {
                     d.place = city != null ? WeatherClient.cityName(getApplicationContext(), city)
                             : WeatherClient.placeName(getApplicationContext(), la, lo);
                     d.save(getApplicationContext());
-                    FileLog.i("Weather updated: " + WeatherData.deg(d.tempNow) + " code " + d.codeNow);
+                    FileLog.i("Weather updated: " + d.currentTemperature(false) + " code " + d.codeNow);
                     ui.post(new Runnable() {
                         @Override
                         public void run() {
@@ -1651,10 +1651,11 @@ public class MainActivity extends Activity {
         wxPlace.setText(place ? d.place : "");
         wxPlace.setVisibility(place ? View.VISIBLE : View.GONE);
         wxIcon.setImageResource(WeatherClient.icon(d.codeNow, d.isDay));
-        wxTemp.setText(WeatherData.deg(d.tempNow));
-        wxRange.setText(WeatherData.deg(d.maxToday) + " / " + WeatherData.deg(d.minToday));
+        boolean fahrenheit = cfg.weatherFahrenheit;
+        wxTemp.setText(d.currentTemperature(fahrenheit));
+        wxRange.setText(WeatherData.range(d.maxToday, d.minToday, fahrenheit));
         wxIconTom.setImageResource(WeatherClient.icon(d.codeTomorrow, true));
-        wxTom.setText(WeatherData.deg(d.maxTomorrow) + " / " + WeatherData.deg(d.minTomorrow));
+        wxTom.setText(WeatherData.range(d.maxTomorrow, d.minTomorrow, fahrenheit));
         weatherBox.setVisibility(View.VISIBLE);
     }
 

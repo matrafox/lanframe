@@ -32,6 +32,7 @@
     <string name="pref_cache_info">Ocupat acum</string>
     <string name="pref_widget_pos">Poziție ceas și vreme</string>
     <string name="pref_widget_scale">Mărime ceas și vreme</string>
+    <string name="pref_weather_fahrenheit">Folosește grade Fahrenheit (°F) în loc de grade Celsius (°C)</string>
     <string name="pref_show_place">Afișează localitatea</string>
     <string name="scr_plug">Priză încărcare</string>
     <string name="pref_plug">Controlează priza inteligentă</string>
