@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - 2026-12-24
+## 1.1.0 - 2026-12-29
 ### Added
 - Hide a photo: long-press it on the frame (for two portrait photos, choose the left or the right one),
   with Undo for a few seconds. Settings -> Hidden photos shows them as thumbnails; tap one to see it
@@ -12,6 +12,8 @@
   screen stays off. Android 10 and newer may block this.
 
 ### Changed
+- Shuffle keeps photos taken on the same day away from each other, so similar photos no longer come up
+  within minutes. Each photo still appears once per cycle.
 - A long press now opens a small menu: hide the photo or open the settings.
 
 ## 1.0.1 - 2026-12-22

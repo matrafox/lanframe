@@ -18,7 +18,8 @@ when the PC is off.
 - The same photo in several places (e.g. NAS and Immich) is shown only once
 
 **Slideshow**
-- True shuffle: every photo once per cycle; the end of one cycle is kept away from the start of the next
+- True shuffle: every photo once per cycle; the end of one cycle is kept away from the start of the next,
+  and photos taken on the same day are spread apart
 - Order: random, by name or by date; resumes where it left off after a restart
 - Fit or fill, orientation auto (sensor, ignores rotation lock) / landscape / portrait
 - Two portrait photos side by side on a landscape screen (optional)

@@ -32,9 +32,15 @@ public class PhotoRepository {
     /** The order changed (shuffle, re-index) and is not yet written to index.txt. */
     private boolean orderDirty;
     private int cycle;
+    /** Dates of the photos, used to keep photos of the same day apart; null = not used. */
+    private PhotoDates dates;
 
     public PhotoRepository(File indexFile) {
         this.indexFile = indexFile;
+    }
+
+    public synchronized void setDates(PhotoDates d) {
+        dates = d;
     }
 
     /**
@@ -119,7 +125,7 @@ public class PhotoRepository {
     public synchronized void setOrder(String mode) {
         orderMode = mode;
         if ("random".equals(mode)) {
-            Collections.shuffle(order, rnd);
+            order = Spread.order(order, new HashSet<String>(), dates, rnd);
         } else {
             sort(mode);
         }
@@ -344,21 +350,7 @@ public class PhotoRepository {
         for (int i = n - k; i < n; i++) {
             recent.add(order.get(i).url);
         }
-        Collections.shuffle(order, rnd);
-        // later positions holding non-recent photos, in random order
-        List<Integer> free = new ArrayList<Integer>();
-        for (int j = k; j < n; j++) {
-            if (!recent.contains(order.get(j).url)) {
-                free.add(j);
-            }
-        }
-        Collections.shuffle(free, rnd);
-        int f = 0;
-        for (int i = 0; i < k && f < free.size(); i++) {
-            if (recent.contains(order.get(i).url)) {
-                Collections.swap(order, i, free.get(f++));
-            }
-        }
+        order = Spread.order(order, recent, dates, rnd);
         cycle++;
     }
 
@@ -393,6 +385,7 @@ public class PhotoRepository {
             try {
                 w.write("#mode\t" + orderMode + "\n");
                 w.write("#pos\t" + pos + "\n");
+                w.write("#spread\t1\n");
                 for (PhotoRef r : order) {
                     w.write(r.size + "\t" + r.mtime + "\t" + r.url + "\n");
                 }
@@ -414,6 +407,8 @@ public class PhotoRepository {
         List<PhotoRef> list = new ArrayList<PhotoRef>();
         String savedMode = null;
         int savedPos = 0;
+        // index.txt was written by a version that spreads photos of the same day.
+        boolean savedSpread = false;
         if (indexFile.exists()) {
             try {
                 BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(indexFile), "UTF-8"));
@@ -425,6 +420,8 @@ public class PhotoRepository {
                             savedMode = a[1];
                         } else if (line.startsWith("#pos\t")) {
                             savedPos = Integer.parseInt(a[1]);
+                        } else if (line.startsWith("#spread\t")) {
+                            savedSpread = true;
                         } else if (a.length == 3) {
                             list.add(PhotoRef.fromIndex(a[2], Long.parseLong(a[0]), Long.parseLong(a[1])));
                         }
@@ -446,6 +443,15 @@ public class PhotoRepository {
                 savedPos = p;
             }
             pos = Math.max(0, Math.min(savedPos, order.size()));
+            if ("random".equals(mode) && !savedSpread && pos < order.size()) {
+                // first start after the update: the rest of the current cycle is spread too
+                List<PhotoRef> rest = Spread.order(new ArrayList<PhotoRef>(order.subList(pos, order.size())),
+                        new HashSet<String>(), dates, rnd);
+                order = new ArrayList<PhotoRef>(order.subList(0, pos));
+                order.addAll(rest);
+                orderDirty = true;
+                FileLog.i("Rest of the cycle reordered: photos of the same day kept apart");
+            }
             FileLog.i("Resuming cycle: " + pos + "/" + order.size());
         } else {
             setOrder(mode);

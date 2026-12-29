@@ -383,6 +383,7 @@ public class MainActivity extends Activity {
         FileLog.i("Cache in " + cache.getDir() + ", side " + cache.getTargetSide() + " px");
         purgeOtherSidesAsync();
         repo = new PhotoRepository(new File(getFilesDir(), "index.txt"));
+        repo.setDates(dates);
         repo.load(cfg.order);
 
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
