@@ -7,7 +7,7 @@ Android tablet from **Android 4.4 (KitKat)** up. No ads, no account, no cloud: p
 straight from your local network and cached on the tablet, so the slideshow keeps running even
 when the PC is off.
 
-> Status: 1.0 - used daily on an Android 4.4 tablet. Immich support is new; feedback welcome.
+> Status: 1.1 - tested on an Android 4.4 tablet. Immich support is new; feedback welcome.
 
 ## Features
 

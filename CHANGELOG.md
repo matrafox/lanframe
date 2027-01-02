@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - 2026-12-29
+## 1.1.0 - 2027-01-02
 ### Added
 - Hide a photo: long-press it on the frame (for two portrait photos, choose the left or the right one),
   with Undo for a few seconds. Settings -> Hidden photos shows them as thumbnails; tap one to see it
@@ -19,6 +19,8 @@
 - A long press now opens a small menu: hide the photo or open the settings.
 
 ## 1.0.1 - 2026-12-22
+Not released separately; included in 1.1.0.
+
 ### Added
 - Immich over HTTPS with a self-signed certificate: the certificate's SHA-256 fingerprint is shown and,
   once confirmed, only that certificate is accepted for that server. A changed certificate is refused
