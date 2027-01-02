@@ -206,7 +206,20 @@ public class SettingsActivity extends PreferenceActivity
             return;
         }
         if (UiScale.PREF_KEY.equals(key)) {
-            recreate();
+            // not recreate(): on Android 4.4 the window keeps the layout of the old density and the
+            // settings end up in a smaller frame; a freshly opened screen is fine
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing()) {
+                        return;
+                    }
+                    finish();
+                    overridePendingTransition(0, 0);
+                    startActivity(new android.content.Intent(SettingsActivity.this, SettingsActivity.class));
+                    overridePendingTransition(0, 0);
+                }
+            });
             return;
         }
         if ("orientation".equals(key)) {
