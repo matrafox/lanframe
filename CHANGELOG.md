@@ -8,6 +8,7 @@
 - Blurred background (optional): a blurred copy of the photo instead of black bars.
 - On this day (optional): photos taken on today's date in other years come up more often, with the
   number of years.
+- Weather in Fahrenheit (optional), contributed by @wsurritte (#1). Celsius is now shown as "2°C".
 - Start with the tablet (optional): opens the frame after a restart. During the night schedule the
   screen stays off. Android 10 and newer may block this.
 
