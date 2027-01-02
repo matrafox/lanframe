@@ -398,10 +398,28 @@ public final class Tls {
                 ss.setEnabledProtocols(on.toArray(new String[on.size()]));
             }
             if (isConscrypt && host != null) {
-                Conscrypt.setUseSessionTickets(ss, true);
-                Conscrypt.setHostname(ss, host);
+                enableSni(ss, host);
             }
             return s;
+        }
+
+        /**
+         * Below Android 5.1 Conscrypt returns its socket wrapped in an adapter that its own helpers
+         * reject ("Not a conscrypt socket"), although the adapter has the same public methods.
+         */
+        private static void enableSni(SSLSocket s, String host) {
+            if (Conscrypt.isConscrypt(s)) {
+                Conscrypt.setUseSessionTickets(s, true);
+                Conscrypt.setHostname(s, host);
+                return;
+            }
+            try {
+                s.getClass().getMethod("setUseSessionTickets", boolean.class).invoke(s, true);
+                s.getClass().getMethod("setHostname", String.class).invoke(s, host);
+            } catch (Exception e) {
+                // not fatal: createSocket() was already given the host name
+                FileLog.i("TLS: cannot set the host name on " + s.getClass().getName() + ": " + e);
+            }
         }
 
         @Override
