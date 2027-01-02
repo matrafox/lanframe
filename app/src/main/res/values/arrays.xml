@@ -192,4 +192,18 @@
         <item>Top</item>
         <item>Bottom</item>
     </string-array>
+    <string-array name="ui_scale_entries">
+        <item>Normal</item>
+        <item>Large (125%)</item>
+        <item>Very large (150%)</item>
+        <item>Huge (175%)</item>
+        <item>Maximum (200%)</item>
+    </string-array>
+    <string-array name="ui_scale_values">
+        <item>1</item>
+        <item>1.25</item>
+        <item>1.5</item>
+        <item>1.75</item>
+        <item>2</item>
+    </string-array>
 </resources>

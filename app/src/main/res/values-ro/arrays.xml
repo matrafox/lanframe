@@ -96,4 +96,11 @@
         <item>English</item>
         <item>Română</item>
     </string-array>
+    <string-array name="ui_scale_entries">
+        <item>Normală</item>
+        <item>Mare (125%)</item>
+        <item>Foarte mare (150%)</item>
+        <item>Uriașă (175%)</item>
+        <item>Maximă (200%)</item>
+    </string-array>
 </resources>

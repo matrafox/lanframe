@@ -249,4 +249,5 @@ Commands: /next /prev /pause /resume /toggle /screen/off /screen/on /status</str
         <item quantity="one">%d year ago</item>
         <item quantity="other">%d years ago</item>
     </plurals>
+    <string name="pref_ui_scale">Text and icon size in settings</string>
 </resources>

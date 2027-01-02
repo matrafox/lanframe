@@ -43,6 +43,12 @@ public class SettingsActivity extends PreferenceActivity
     };
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        UiScale.apply(this, base);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // same orientation as the frame (otherwise settings follow the system rotation lock)
@@ -196,6 +202,10 @@ public class SettingsActivity extends PreferenceActivity
         }
         if ("language".equals(key)) {
             Lang.apply(getApplicationContext());
+            recreate();
+            return;
+        }
+        if (UiScale.PREF_KEY.equals(key)) {
             recreate();
             return;
         }

@@ -253,4 +253,5 @@ Comenzi: /next /prev /pause /resume /toggle /screen/off /screen/on /status</stri
         <item quantity="few">acum %d ani</item>
         <item quantity="other">acum %d de ani</item>
     </plurals>
+    <string name="pref_ui_scale">Mărime text și iconițe în setări</string>
 </resources>

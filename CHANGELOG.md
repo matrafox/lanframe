@@ -9,6 +9,7 @@
 - On this day (optional): photos taken on today's date in other years come up more often, with the
   number of years.
 - Weather in Fahrenheit (optional), contributed by @wsurritte (#1). Celsius is now shown as "2°C".
+- Text and icon size in settings (100 % - 200 %, default 125 %).
 - Start with the tablet (optional): opens the frame after a restart. During the night schedule the
   screen stays off. Android 10 and newer may block this.
 

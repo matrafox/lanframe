@@ -3,6 +3,8 @@
 
     <ListPreference android:key="language" android:icon="@drawable/ic_pref_language" android:title="@string/pref_language"
         android:defaultValue="auto" android:entries="@array/language_entries" android:entryValues="@array/language_values" />
+    <ListPreference android:key="ui_scale" android:icon="@drawable/ic_pref_textsize" android:title="@string/pref_ui_scale"
+        android:defaultValue="1.25" android:entries="@array/ui_scale_entries" android:entryValues="@array/ui_scale_values" />
 
     <PreferenceScreen android:key="screen_sources" android:icon="@drawable/ic_pref_sources" android:title="@string/scr_sources">
         <PreferenceCategory android:title="@string/cat_source">

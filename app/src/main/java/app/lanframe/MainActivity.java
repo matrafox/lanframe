@@ -1136,7 +1136,7 @@ public class MainActivity extends Activity {
                 ? new String[]{Lang.s(R.string.menu_hide_left), Lang.s(R.string.menu_hide_right), Lang.s(R.string.menu_settings)}
                 : new String[]{Lang.s(R.string.menu_hide), Lang.s(R.string.menu_settings)};
         closePhotoMenu();
-        photoMenu = new android.app.AlertDialog.Builder(this)
+        photoMenu = new android.app.AlertDialog.Builder(UiScale.dialogContext(this))
                 .setItems(items, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {

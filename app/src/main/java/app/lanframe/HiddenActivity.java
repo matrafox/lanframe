@@ -55,6 +55,12 @@ public class HiddenActivity extends Activity {
     private int tilePx;
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        UiScale.apply(this, base);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(Config.load(this).screenOrientation());
