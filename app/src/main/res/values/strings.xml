@@ -33,6 +33,7 @@
     <string name="pref_cache_info">Used now</string>
     <string name="pref_widget_pos">Clock and weather position</string>
     <string name="pref_widget_scale">Clock and weather size</string>
+    <string name="pref_weather_fahrenheit">Use Fahrenheit (°F) instead of Celsius (°C)</string>
     <string name="pref_show_place">Show town name</string>
     <string name="scr_plug">Charging plug</string>
     <string name="pref_plug">Control a smart plug</string>

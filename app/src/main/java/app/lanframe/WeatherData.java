@@ -70,7 +70,17 @@ public class WeatherData {
         }
     }
 
-    public static String deg(double v) {
-        return Math.round(v) + "\u00B0";
+    public String currentTemperature(boolean fahrenheit) {
+        return deg(tempNow, fahrenheit) + (fahrenheit ? "F" : "C");
+    }
+
+    public static String range(double high, double low, boolean fahrenheit) {
+        return deg(high, fahrenheit) + " / " + deg(low, fahrenheit);
+    }
+
+    /** Keep API and cached values in Celsius. Round only after conversion. */
+    private static String deg(double celsius, boolean fahrenheit) {
+        double value = fahrenheit ? celsius * 9.0 / 5.0 + 32 : celsius;
+        return Math.round(value) + "\u00B0";
     }
 }

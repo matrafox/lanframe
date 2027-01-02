@@ -28,6 +28,7 @@ public class Config {
     public final int nightManualMin;
     public final String orientation;
     public final boolean showWeather;
+    public final boolean weatherFahrenheit;
     public final boolean showPlace;
     public final boolean showPhotoDate;
     public final boolean showPhotoPlace;
@@ -77,6 +78,7 @@ public class Config {
         nightManualMin = parseInt(p.getString("night_manual_min", "30"), 30);
         orientation = p.getString("orientation", "auto");
         showWeather = p.getBoolean("show_weather", true);
+        weatherFahrenheit = p.getBoolean("weather_fahrenheit", false);
         showPlace = p.getBoolean("show_place", true);
         showPhotoDate = p.getBoolean("show_photo_date", false);
         showPhotoPlace = p.getBoolean("show_photo_place", false);

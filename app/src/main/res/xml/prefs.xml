@@ -55,6 +55,8 @@
 
     <PreferenceScreen android:key="screen_weather" android:icon="@drawable/ic_pref_weather" android:title="@string/scr_weather">
         <CheckBoxPreference android:key="show_weather" android:title="@string/pref_weather" android:defaultValue="true" />
+        <CheckBoxPreference android:key="weather_fahrenheit" android:title="@string/pref_weather_fahrenheit"
+            android:defaultValue="false" android:dependency="show_weather" />
         <CheckBoxPreference android:key="show_place" android:title="@string/pref_show_place" android:defaultValue="true"
             android:dependency="show_weather" />
         <EditTextPreference android:key="weather_city" android:title="@string/pref_weather_city"
